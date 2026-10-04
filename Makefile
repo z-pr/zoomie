@@ -10,7 +10,7 @@ RELEASE_FLAGS := -g0 --optlevel=max --optsize=tiny --single-module=yes --merge-f
 RELEASE_FLAGS += -z -Wl,--gc-sections -z -Wl,-s --reloc=none
 LIBS := --libdir libs --lib raylib6
 
-.PHONY: build run fetch
+.PHONY: build run fetch fmt
 
 run: build
 	./$(BUILD_DIR)/$(DEBUG_DIR)/$(NAME)
@@ -26,3 +26,6 @@ fetch:
 	c3c vendor-fetch raylib6
 	mkdir libs
 	mv raylib6.c3l libs/
+
+fmt: main.c3
+	c3fmt --in-place main.c3
