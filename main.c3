@@ -56,7 +56,10 @@ fn void main()
 	rl::set_target_fps(60);
 
 	rl::RLTexture2D screenshot_texture = rl::load_texture(IMG_OUTPUT);
-	file::delete(IMG_OUTPUT)!!;
+    if (catch file::delete(IMG_OUTPUT)) {
+        io::eprintfn("failed to delete temporary screenshot at %s", IMG_OUTPUT);
+        os::exit(1);
+    }
 	defer rl::unload_texture(screenshot_texture);
 
 	rl::RLShader flashlight_shader = rl::load_shader_from_memory(null, FRAG_SHADER);
