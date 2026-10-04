@@ -13,7 +13,7 @@ const float ZOOM_MIN = 1.0f;
 
 const float RADIUS_MIN = 50.f;
 const float RADIUS_STEP = 20.f;
-const float DIM = 0.15f;
+const float DIM = 0.5f;
 
 alias Camera2D = rl::RLCamera2D;
 alias Rectangle = rl::RLRectangle;

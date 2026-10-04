@@ -11,7 +11,7 @@ LIBS := --libdir libs --lib raylib6
 .PHONY: build run fetch
 
 run: build
-	./$(OUTPUT)
+	./$(BUILD_DIR)/$(DEBUG_DIR)/$(NAME)
 
 build: main.c3
 	c3c compile -o $(BUILD_DIR)/$(DEBUG_DIR)/$(NAME) $(FLAGS) $(LIBS) main.c3
