@@ -20,7 +20,7 @@ alias Rectangle = rl::RLRectangle;
 alias Vector2 = rl::RLVector2;
 alias KbK = rl::RLKeyboardKey;
 
-macro void take_screenshot()
+fn void take_screenshot() @inline
 {
     int? exec_res = process::run({ "grim", IMG_OUTPUT }, process::SpawnOptions.INHERIT_ENV);
     if (catch exec_res)
@@ -30,7 +30,7 @@ macro void take_screenshot()
     }
 }
 
-fn void zoom_at(Camera2D* camera, Vector2 anchor, float new_zoom)
+fn void zoom_at(Camera2D* camera, Vector2 anchor, float new_zoom) @inline
 {
     if (new_zoom < ZOOM_MIN) new_zoom = ZOOM_MIN;
 
