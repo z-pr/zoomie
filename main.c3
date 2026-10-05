@@ -3,7 +3,7 @@ module main;
 import raylib6;
 import std::os::process, std::io, std::os, std::io::file;
 
-const String IMG_OUTPUT = "/tmp/.zoomie.screen.png";
+const String IMG_OUTPUT  = "/tmp/.zoomie.screen.png";
 const String FRAG_SHADER = $embed("shader.frag");
 
 const String GRIM_SCRIPT = `
@@ -12,9 +12,9 @@ out=$(swaymsg -t get_outputs 2>/dev/null | jq -r '.[] | select(.focused) | .name
 if [ -n "$out" ]; then exec grim -l 0 -o "$out" "$1"; else exec grim -l 0 "$1"; fi
 `;
 
-const int FONT_SIZE   = 25;
+const int FONT_SIZE     = 25;
 const float ZOOM_FACTOR = 1.2f;
-const float ZOOM_MIN = 0.0001f;
+const float ZOOM_MIN    = 0.0001f;
 
 const float RADIUS_MIN  = 50.f;
 const float RADIUS_STEP = 20.f;
@@ -55,7 +55,7 @@ fn void main()
     rl::init_window(0, 0, "zoomie");
 
     int screen_height = rl::get_screen_height();
-    int screen_width = rl::get_screen_width();
+    int screen_width  = rl::get_screen_width();
 
     rl::set_target_fps(60);
 
@@ -140,6 +140,7 @@ fn void main()
 
         rl::begin_drawing();
         rl::clear_background(rl::BLACK);
+
         {
             rl::begin_mode2d(camera);
             if (flashlight) rl::begin_shader_mode(flashlight_shader);
