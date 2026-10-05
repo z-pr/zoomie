@@ -4,16 +4,21 @@ import raylib6;
 import std::os::process, std::io, std::os, std::io::file;
 
 const String IMG_OUTPUT = "/tmp/.zoomie.screen.png";
-
 const String FRAG_SHADER = $embed("shader.frag");
 
+const String GRIM_SCRIPT = `
+out=$(swaymsg -t get_outputs 2>/dev/null | jq -r '.[] | select(.focused) | .name')
+[ -z "$out" ] && out=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .name')
+if [ -n "$out" ]; then exec grim -l 0 -o "$out" "$1"; else exec grim -l 0 "$1"; fi
+`;
+
 const int FONT_SIZE   = 25;
-const float ZOOM_STEP = 0.2f;
-const float ZOOM_MIN  = 1.0f;
+const float ZOOM_FACTOR = 1.2f;
+const float ZOOM_MIN = 0.0001f;
 
 const float RADIUS_MIN  = 50.f;
 const float RADIUS_STEP = 20.f;
-const float DIM         = 0.5f;
+const float DIM         = 0.4f;
 
 alias Camera2D = rl::RLCamera2D;
 alias Rectangle = rl::RLRectangle;
@@ -22,7 +27,7 @@ alias KbK = rl::RLKeyboardKey;
 
 fn void take_screenshot() @inline
 {
-    int? exec_res = process::run({ "grim", IMG_OUTPUT }, process::SpawnOptions.INHERIT_ENV);
+    int? exec_res = process::run({ "sh", "-c", GRIM_SCRIPT, "sh", IMG_OUTPUT }, process::SpawnOptions.INHERIT_ENV);
     if (catch exec_res)
     {
         io::printfn("error while executing grim");
@@ -32,15 +37,6 @@ fn void take_screenshot() @inline
 
 fn void zoom_at(Camera2D* camera, Vector2 anchor, float new_zoom) @inline
 {
-    if (new_zoom < ZOOM_MIN) new_zoom = ZOOM_MIN;
-
-    if (new_zoom == ZOOM_MIN) {
-        camera.offset = { 0.f, 0.f };
-        camera.target = { 0.f, 0.f };
-        camera.zoom = new_zoom;
-        return;
-    }
-
     Vector2 world_pos = rl::get_screen_to_world2d(anchor, *camera);
     camera.offset = anchor;
     camera.target = world_pos;
@@ -59,6 +55,7 @@ fn void main()
     rl::init_window(0, 0, "zoomie");
 
     int screen_height = rl::get_screen_height();
+    int screen_width = rl::get_screen_width();
 
     rl::set_target_fps(60);
 
@@ -86,7 +83,7 @@ fn void main()
     Camera2D camera = {
         .offset = { 0.f, 0.f },
         .target = { 0.f, 0.f },
-        .zoom = ZOOM_MIN,
+        .zoom = 1.f,
         .rotation = 0.0f,
     };
 
@@ -97,7 +94,7 @@ fn void main()
     {
         Vector2 mouse_pos = rl::get_mouse_position();
 
-        bool shift = rl::is_key_down(KbK.LEFT_SHIFT) || rl::is_key_down(KbK.RIGHT_SHIFT);
+        // bool shift = rl::is_key_down(KbK.LEFT_SHIFT) || rl::is_key_down(KbK.RIGHT_SHIFT);
 
         if (rl::is_key_pressed(KbK.F)) flashlight = !flashlight;
         if (rl::is_key_pressed(KbK.RIGHT_BRACKET)) radius += RADIUS_STEP;
@@ -105,9 +102,10 @@ fn void main()
         if (radius < RADIUS_MIN) radius = RADIUS_MIN;
 
         float zoom = camera.zoom;
-        if (rl::is_key_pressed(KbK.EQUAL)) zoom += ZOOM_STEP;
+        if (rl::is_key_pressed(KbK.EQUAL)) zoom *= ZOOM_FACTOR;
+        if (rl::is_key_pressed(KbK.MINUS)) zoom /= ZOOM_FACTOR;
 
-        if (rl::is_key_pressed(KbK.MINUS)) zoom -= ZOOM_STEP;
+        if (zoom < ZOOM_MIN) zoom = ZOOM_MIN;
 
         if (zoom != camera.zoom) zoom_at(&camera, mouse_pos, zoom);
 
@@ -115,13 +113,13 @@ fn void main()
         {
             camera.offset = { 0.f, 0.f };
             camera.target = { 0.f, 0.f };
-            camera.zoom = ZOOM_MIN;
+            camera.zoom = 1.f;
         }
 
         bool ctrl = rl::is_key_down(
             KbK.LEFT_CONTROL
         ) || rl::is_key_down(KbK.RIGHT_CONTROL) || rl::is_key_down(KbK.CAPS_LOCK);
-        if (ctrl && rl::is_mouse_button_down(rl::RLMouseButton.LEFT) && camera.zoom > 1.f)
+        if (ctrl && rl::is_mouse_button_down(rl::RLMouseButton.LEFT))
         {
             Vector2 delta      = rl::get_mouse_delta();
             Vector2 prev_mouse = { mouse_pos.x - delta.x, mouse_pos.y - delta.y };
@@ -142,19 +140,12 @@ fn void main()
 
         rl::begin_drawing();
         rl::clear_background(rl::BLACK);
-
-
         {
             rl::begin_mode2d(camera);
             if (flashlight) rl::begin_shader_mode(flashlight_shader);
             rl::draw_texture(screenshot_texture, 0, 0, rl::WHITE);
             if (flashlight) rl::end_shader_mode();
             rl::end_mode2d();
-
-            ZString zoom_txt = rl::text_format("Zoom: %.1f", camera.zoom);
-            int zoom_width   = rl::measure_text(zoom_txt, FONT_SIZE);
-            rl::draw_rectangle(20, 20, zoom_width + 10, 20 + 10, rl::BLACK);
-            rl::draw_text(zoom_txt, 25, 25, FONT_SIZE, rl::GREEN);
         }
         rl::end_drawing();
     }
